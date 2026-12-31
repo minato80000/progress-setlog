@@ -21,6 +21,7 @@ function loadCore() {
       },
     },
     document: { querySelector: () => null },
+    window: {},
   });
   const src =
     ["js/util.js", "js/store.js"]

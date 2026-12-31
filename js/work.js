@@ -12,6 +12,7 @@ $("#go").onclick = async () => {
     notified = d + "_" + at(t).h;
     hero();
     await saveSettings().catch(console.error);
+    pushWork(true);
     save(d, { sessions: [...sess(d), { s: t }] }).catch(console.error);
   } else {
     const s = S.since,
@@ -24,6 +25,7 @@ $("#go").onclick = async () => {
     S.since = 0;
     hero();
     await saveSettings().catch(console.error);
+    pushWork(false);
     if (s) save(d, { sessions: ss }).catch(console.error);
     const n = at(t);
     if (view !== n.date) go(n.date);

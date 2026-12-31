@@ -1,0 +1,23 @@
+# 進捗セットログの通知サーバ（Cloudflare Workers）の設定
+# 秘密の値（APP_TOKEN，VAPID_PRIVATE_KEY）はここに書かず，`npx wrangler secret put` で登録する．
+
+name = "setlog-push"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# 毎時ちょうど（UTC で数えるが，日本時間とは時差がちょうど9時間なので毎時0分になる）
+[triggers]
+crons = ["0 * * * *"]
+
+# `npx wrangler kv namespace create SETLOG` で表示された id をここに貼る
+[[kv_namespaces]]
+binding = "SETLOG"
+id = "ここにKVのidを貼る"
+
+[vars]
+# 通知サーバを呼んでよいページの場所（GitHub Pages）
+ALLOWED_ORIGINS = "https://minato80000.github.io"
+# 通知サーバの連絡先として名乗るURL（メールアドレスでなくてよい）
+VAPID_SUBJECT = "https://minato80000.github.io/progress-setlog/"
+# node scripts/gen-vapid.mjs で作った公開鍵
+VAPID_PUBLIC_KEY = ""

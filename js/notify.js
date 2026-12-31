@@ -106,8 +106,7 @@ function tick() {
 
 /* PCアプリ（Claudeデスクトップアプリ）の通知 */
 function initDesktop() {
-  claude
-    .use("desktop")
+  cuse("desktop")
     .then(async (x) => {
       desk = x;
       const b = $("#desk"),

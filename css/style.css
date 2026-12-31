@@ -456,3 +456,20 @@ nav button[aria-current="page"] {
     transform: scale(0.97);
   }
 }
+h2 {
+  font:
+    800 18px/1.3 Overpass,
+    "Noto Sans JP",
+    sans-serif;
+  margin: 22px 0 4px;
+}
+#pToken {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  padding: 0 10px;
+  font-size: 16px;
+  width: 16em;
+  max-width: 100%;
+}

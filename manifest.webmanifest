@@ -1,0 +1,15 @@
+{
+  "name": "進捗セットログ",
+  "short_name": "セットログ",
+  "description": "1時間ごとの進捗を写真1枚と1〜2行の文で記録する",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbfbf2",
+  "theme_color": "#d6127e",
+  "lang": "ja",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
