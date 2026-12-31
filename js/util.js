@@ -43,3 +43,7 @@ const label = (d) => {
 /* カメラのアイコン */
 const CAM =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+
+/* claude.ai のアーティファクトの中で動いているか．外（GitHub Pages など）では claude.use が無い． */
+const IN_CLAUDE = !!(window.claude && window.claude.use);
+const cuse = (name) => (IN_CLAUDE ? window.claude.use(name) : Promise.resolve(null));

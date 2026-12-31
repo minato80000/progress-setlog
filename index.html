@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
@@ -18,6 +18,10 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/style.css" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#d6127e" />
+    <meta name="apple-mobile-web-app-title" content="セットログ" />
   </head>
   <body>
     <div class="wrap" id="pRec">
@@ -63,6 +67,22 @@
         作業中は毎時ちょうどに，直前1時間の欄が光って合図します．合図はこのページを開いている間だけ出ます．
       </p>
       <p class="note" id="deskNote" hidden></p>
+      <div id="pushBox" hidden>
+        <h2>スマホ・PCに通知を送る</h2>
+        <p class="note">
+          ページを閉じていても，作業中は毎時ちょうどにこの端末へ通知が届きます．通知サーバで決めた合言葉を入れて，端末ごとに登録してください．
+        </p>
+        <div class="row">
+          <label
+            >合言葉 <input id="pToken" type="password" autocomplete="off" spellcheck="false"
+          /></label>
+        </div>
+        <div class="row">
+          <button class="btn" id="pOn">この端末で通知を受け取る</button>
+          <button class="btn" id="pTest">テスト通知を送る</button>
+        </div>
+        <p class="note" id="pNote"></p>
+      </div>
       <p class="note" id="where">保存先を確認しています…</p>
       <p class="note" id="usage"></p>
     </div>
@@ -88,6 +108,7 @@
     </div>
     <!-- スクリプトは上から順に読み込む．app.js を最後に置く． -->
     <script src="js/util.js"></script>
+    <script src="js/config.js"></script>
     <script src="js/store.js"></script>
     <script src="js/record.js"></script>
     <script src="js/photo.js"></script>
@@ -97,6 +118,7 @@
     <script src="js/work.js"></script>
     <script src="js/settings.js"></script>
     <script src="js/notify.js"></script>
+    <script src="js/push.js"></script>
     <script src="js/app.js"></script>
   </body>
 </html>

@@ -4,6 +4,7 @@
 settingsUI();
 build();
 route();
+if (!IN_CLAUDE) startLocal("この端末だけに保存しています．写真は貼れません．");
 setTimeout(
   () =>
     startLocal(
@@ -13,7 +14,7 @@ setTimeout(
 );
 (async () => {
   try {
-    const [d, u] = await Promise.all([claude.use("db"), claude.use("user")]);
+    const [d, u] = await Promise.all([cuse("db"), cuse("user")]);
     const id = await u?.id?.();
     if (d && id && mode === "wait") {
       db = d;
@@ -24,14 +25,14 @@ setTimeout(
     startLocal("この端末だけに保存しています．写真は貼れません．");
   }
 })();
-claude
-  .use("assets")
+cuse("assets")
   .then((a) => {
     assets = a;
     changed();
   })
   .catch(() => {});
 initDesktop();
+initPush();
 setInterval(tick, 20000);
 tick();
 document.addEventListener("visibilitychange", () => {

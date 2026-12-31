@@ -8,7 +8,7 @@ const { root, fakeDb } = require("./load");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function open(store) {
+async function open(store, { inClaude = true } = {}) {
   const { db } = fakeDb(store);
   const errors = [];
   const vc = new VirtualConsole();
@@ -20,20 +20,29 @@ async function open(store) {
     pretendToBeVisual: true,
     virtualConsole: vc,
     beforeParse(w) {
-      w.claude = {
-        use: async (n) =>
-          n === "db"
-            ? db
-            : n === "user"
-              ? { id: async () => "u1" }
-              : n === "assets"
-                ? {
-                    upload: async () => ({ id: "asset" + ++up + "abcdefgh" }),
-                    list: async () => ({ usage: { bytes: 0, maxBytes: 1e9, files: 0 } }),
-                    delete: async () => ({ deleted: true }),
-                  }
-                : null,
-      };
+      if (inClaude)
+        w.claude = {
+          use: async (n) =>
+            n === "db"
+              ? db
+              : n === "user"
+                ? { id: async () => "u1" }
+                : n === "assets"
+                  ? {
+                      upload: async () => ({ id: "asset" + ++up + "abcdefgh" }),
+                      list: async () => ({ usage: { bytes: 0, maxBytes: 1e9, files: 0 } }),
+                      delete: async () => ({ deleted: true }),
+                    }
+                  : null,
+        };
+      if (!inClaude) {
+        // jsdom にはサービスワーカーやプッシュが無いので，最小限の代わりを置く
+        Object.defineProperty(w.navigator, "serviceWorker", {
+          value: { register: async () => ({}), ready: Promise.resolve({ pushManager: {} }) },
+        });
+        w.PushManager = function () {};
+        w.Notification = { permission: "default" };
+      }
       w.structuredClone = (x) => JSON.parse(JSON.stringify(x));
       w.createImageBitmap = async () => {
         throw new Error("jsdomでは画像を描けない");
@@ -105,6 +114,25 @@ test("画面を一通り動かせる", async () => {
   assert.equal(store[today].sessions.length, 1);
   assert.ok(store[today].sessions[0].e >= store[today].sessions[0].s);
 
+  assert.deepEqual(errors, []);
+  w.close();
+});
+
+test("claude.ai の外（GitHub Pages など）でも開け，通知の設定が出る", async () => {
+  const { w, d, errors } = await open({}, { inClaude: false });
+  assert.match(d.querySelector("#where").textContent, /この端末だけに保存/);
+  assert.equal(d.querySelector("#go").disabled, false);
+  const ta = d.querySelector("#s10");
+  ta.value = "外でも記録";
+  ta.dispatchEvent(new w.Event("input"));
+  ta.dispatchEvent(new w.Event("blur"));
+  await sleep(20);
+  assert.ok(ta.closest(".slot").classList.contains("has"));
+  // claude.ai の外ではアカウントの保存先や写真が無いので，カメラの欄は出さない
+  assert.equal(ta.closest(".slot").querySelector("input[type=file]"), null);
+  // 通知の設定欄が出て，サーバ未設定であることを知らせる
+  assert.equal(d.querySelector("#pushBox").hidden, false);
+  assert.match(d.querySelector("#pNote").textContent, /通知サーバの設定がまだ/);
   assert.deepEqual(errors, []);
   w.close();
 });
