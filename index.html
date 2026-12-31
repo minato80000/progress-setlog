@@ -1,449 +1,102 @@
 <!DOCTYPE html>
 <html lang="ja">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>進捗セットログ</title>
-<meta name="claude:search" content="作業開始と作業終了のボタンで作業時間を記録し，作業中は毎時ちょうどに直前1時間の進捗を写真1枚と1〜2行の文で残すシンプルなログアプリ．全記録を時系列に並べたタイムラインと，画面の左右をタップして1件ずつめくる表示がある．タイムログ，作業記録，セットログ風の時間管理ツール．">
-<script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e4eeec);--soft:light-dark(#bfe3ee,#173a48);--brown:light-dark(#a8551b,#e39256);--mag:light-dark(#d6127e,#ff5cb4);--line:light-dark(#e2e2d2,#22404c);--card:light-dark(#ffffff,#122a34);--muted:light-dark(#5a6a70,#9fb6ba)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,"Noto Sans JP",system-ui,sans-serif;overflow-x:clip;padding-bottom:76px}
-.wrap{max-width:640px;margin:0 auto;padding:0 16px}
-button,select,input,textarea{font:inherit;color:inherit}
-button{min-height:44px;border-radius:12px;border:0;background:transparent;cursor:pointer;font-weight:700}
-:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
-[hidden]{display:none!important}
-.top{display:flex;align-items:center;gap:4px;padding:14px 0 4px}
-.top .d{flex:1;text-align:center;font:800 20px/1.2 Overpass,"Noto Sans JP",sans-serif}
-.top button{width:44px;font-size:18px;color:var(--muted)}
-h1{font:800 24px/1.2 Overpass,"Noto Sans JP",sans-serif;margin:18px 0 6px}
-.hero{display:grid;justify-items:center;gap:8px;padding:18px 16px 22px;background:var(--soft);border-radius:0 0 28px 28px;margin:0 -16px 8px}
-#go{width:160px;height:160px;border-radius:50%;background:var(--mag);color:#fff;font:800 24px/1.2 Overpass,"Noto Sans JP",sans-serif;box-shadow:0 8px 24px color-mix(in srgb,var(--mag) 35%,transparent)}
-#go.on{background:var(--ink);color:var(--bg);box-shadow:none}
-#go small{display:block;font:700 15px/1.4 Overpass,"Noto Sans JP",sans-serif;opacity:.85;margin-top:4px}
-#state{font-size:15px;text-align:center;min-height:1.5em}
-#state b{color:var(--brown)}
-#banner{display:none;margin:10px 0;padding:12px 14px;border-radius:12px;background:var(--mag);color:#fff;font-weight:700;align-items:center;gap:10px;flex-wrap:wrap}
-#banner.show{display:flex}
-#banner span{flex:1}
-#banner button{background:#fff;color:#a00e5f;padding:0 14px}
-.slot{display:grid;grid-template-columns:3.2em 64px minmax(0,1fr);gap:4px 10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}
-.slot .t{font:800 17px/64px Overpass,sans-serif;color:var(--muted)}
-.slot.now .t,.slot.due .t{color:var(--mag)}
-.slot.has .t{color:var(--brown)}
-.th{width:64px;height:64px;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:var(--line);color:var(--muted);position:relative;padding:0;cursor:pointer}
-.th img{width:100%;height:100%;object-fit:cover;display:block}
-.th svg{width:24px;height:24px}
-.th input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
-.th:focus-within{outline:3px solid var(--mag)}
-span.th{cursor:default;background:transparent;border:1.5px dashed var(--line)}
-.slot textarea{display:block;width:100%;height:64px;resize:none;border:0;border-radius:10px;background:transparent;padding:8px;font-size:16px;line-height:1.5}
-.slot textarea:focus{background:var(--card)}
-.slot.due textarea{background:color-mix(in srgb,var(--mag) 10%,transparent)}
-.st{grid-column:2/4;font-size:13px;color:var(--muted)}
-.st:empty{display:none}
-.day{margin:22px 0 6px;font:800 18px/1.3 Overpass,"Noto Sans JP",sans-serif;color:var(--muted);text-align:center}
-.it{display:block;width:100%;text-align:start;padding:10px 0 14px;border-radius:0;border-bottom:1px solid var(--line);font-weight:400}
-.it .h{display:block;text-align:center;font:800 22px/1.2 Overpass,sans-serif;margin-bottom:8px}
-.it img{display:block;width:100%;max-height:460px;object-fit:cover;border-radius:14px;background:var(--line)}
-.it p{margin:8px 2px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.empty{color:var(--muted);text-align:center;padding:40px 0}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
-select{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);padding:0 10px;font-size:16px}
-input[type=checkbox]{width:22px;height:22px;accent-color:var(--mag)}
-label{display:flex;gap:8px;align-items:center}
-.btn{border:1.5px solid var(--line);background:var(--card);padding:0 14px}
-.note{font-size:14px;color:var(--muted);margin:6px 0}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
-nav button{flex:0 1 150px;color:var(--muted)}
-nav button[aria-current=page]{color:var(--ink);background:var(--card)}
-#one{position:fixed;inset:0;z-index:10;background:#0b161c;color:#fff;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
-#one .bar{display:flex;align-items:center;gap:6px;padding:8px 10px;position:relative;z-index:2}
-#one .bar .ti{flex:1;font-weight:800;line-height:1.3}
-#one .bar .ti small{display:block;font-weight:400;opacity:.75;font-size:13px}
-#one .bar button,#one .bar label{color:#fff;min-height:44px;padding:0 10px;border-radius:10px;display:grid;place-items:center;position:relative;overflow:hidden;font-weight:700;cursor:pointer}
-#one .bar label input{position:absolute;inset:0;opacity:0;font-size:0;cursor:pointer}
-#one .pic{position:relative;display:grid;place-items:center;overflow:hidden}
-#one .pic img{max-width:100%;max-height:100%;object-fit:contain;display:block}
-#one .pic .noimg{max-width:520px;padding:24px;font:800 26px/1.5 Overpass,"Noto Sans JP",sans-serif;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}
-#one .txt{padding:12px 18px calc(18px + env(safe-area-inset-bottom));font-size:18px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;max-width:760px;width:100%;margin:0 auto}
-#one .zone{position:absolute;top:60px;bottom:0;width:50%;z-index:1;border-radius:0;min-height:0}
-#one .zl{left:0}#one .zr{right:0}
-#one .zone:focus-visible{outline:3px solid #ff5cb4;outline-offset:-6px}
-#one .hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:13px;opacity:.6;pointer-events:none}
-@media(prefers-reduced-motion:no-preference){#go{transition:background .2s,transform .1s}#go:active{transform:scale(.97)}}
-</style>
-</head>
-<body>
-<div class="wrap" id="pRec">
-  <div class="top">
-    <button id="prev" aria-label="前の日">◀</button>
-    <button class="d" id="dayl" aria-label="今日に戻る">　</button>
-    <button id="next" aria-label="次の日">▶</button>
-  </div>
-  <div class="hero">
-    <button id="go" disabled>作業開始</button>
-    <div id="state">読み込み中…</div>
-  </div>
-  <div id="banner" role="status"><span id="btext"></span><button id="bgo">書く</button><button id="bx" aria-label="閉じる">×</button></div>
-  <div id="slots"></div>
-</div>
-<div class="wrap" id="pAll" hidden>
-  <h1>タイムライン</h1>
-  <div id="all"></div>
-</div>
-<div class="wrap" id="pSet" hidden>
-  <h1>設定</h1>
-  <div class="row"><label>記録欄を出す時間 <select id="sStart"></select></label><label>〜 <select id="sEnd"></select></label></div>
-  <div class="row"><label><input type="checkbox" id="sSound"> 合図の音を鳴らす</label><button class="btn" id="tSound">音を試す</button></div>
-  <div class="row"><button class="btn" id="tNotif">ブラウザ通知を試す</button><button class="btn" id="desk" hidden>PCアプリとして入れる</button></div>
-  <p class="note" id="notifNote">作業中は毎時ちょうどに，直前1時間の欄が光って合図します．合図はこのページを開いている間だけ出ます．</p>
-  <p class="note" id="deskNote" hidden></p>
-  <p class="note" id="where">保存先を確認しています…</p>
-  <p class="note" id="usage"></p>
-</div>
-<nav>
-  <button data-p="rec" aria-current="page">記録</button>
-  <button data-p="all">タイムライン</button>
-  <button data-p="set">設定</button>
-</nav>
-<div id="one" hidden role="dialog" aria-label="記録を1件ずつ見る">
-  <div class="bar">
-    <button id="oClose" aria-label="閉じる">✕</button>
-    <div class="ti" id="oTitle"></div>
-    <label id="oRep" title="写真を差し替える">差し替え<input type="file" accept="image/*" aria-label="写真を差し替える"></label>
-    <button id="oDel">削除</button>
-    <button id="oEdit">編集</button>
-  </div>
-  <div class="pic" id="oPic"></div>
-  <div class="txt" id="oTxt"></div>
-  <button class="zone zl" id="oPrev" aria-label="前の記録"></button>
-  <button class="zone zr" id="oNext" aria-label="次の記録"></button>
-</div>
-<script>
-{
-const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pad=n=>String(n).padStart(2,'0');
-const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-const at=ms=>{const p={};for(const x of fmt.formatToParts(new Date(ms)))p[x.type]=x.value;return{date:`${p.year}-${p.month}-${p.day}`,h:+p.hour%24,m:+p.minute}};
-const now=()=>at(Date.now());
-const hm=ms=>{const a=at(ms);return`${a.h}:${pad(a.m)}`};
-const dur=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<60?`${m}分`:`${Math.floor(m/60)}時間${m%60?m%60+'分':''}`};
-const shift=(d,n)=>{const[y,m,dd]=d.split('-').map(Number);return new Date(Date.UTC(y,m-1,dd+n)).toISOString().slice(0,10)};
-const WD='日月火水木金土';
-const label=d=>{const[y,m,dd]=d.split('-').map(Number);return`${m}月${dd}日（${WD[new Date(Date.UTC(y,m-1,dd)).getUTCDay()]}）`};
-const CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
-const DEF={start:9,end:22,sound:false,working:false,since:0};
-const MAXT=80,H=3600000,LKEY='setlog.v1';
-let S={...DEF},days={},view=now().date,lastToday=view,mode='wait',db=null,col=null,setRef=null,unDay=null,known={},q={},rows={},dirty={},audio=null,desk=null,assets=null,notified='',page='rec',cur=null;
-const lread=()=>{try{return JSON.parse(localStorage.getItem(LKEY)||'{}')}catch{return{}}};
-const lwrite=o=>{try{localStorage.setItem(LKEY,JSON.stringify(o))}catch{}};
-const sl=(d,k)=>days[d]?.slots?.[k]||{};
-const val=(d,k)=>typeof sl(d,k).t==='string'?sl(d,k).t:'';
-const pics=(d,k)=>Array.isArray(sl(d,k).p)?sl(d,k).p.filter(x=>typeof x==='string'&&/^[A-Za-z0-9_-]{8,64}$/.test(x)):[];
-const pic=(d,k)=>pics(d,k).slice(-1)[0]||'';
-const has=(d,k)=>!!(val(d,k)||pic(d,k));
-const sess=d=>(Array.isArray(days[d]?.sessions)?days[d].sessions:[]).filter(s=>typeof s?.s==='number');
-const endOf=s=>s.e||(S.working&&s.s===S.since?Date.now():s.s);
-function workedHours(d){const out=new Set();for(const s of sess(d)){const e=endOf(s);for(let t=s.s-s.s%H;t<=e;t+=H){const a=at(t);if(a.date===d)out.add(pad(a.h))}}return out}
-function keys(d){const k=new Set();for(let h=S.start;h<S.end;h++)k.add(pad(h));for(const x of Object.keys(days[d]?.slots||{}))if(has(d,x))k.add(x);for(const x of workedHours(d))k.add(x);return[...k].sort()}
-const worked=d=>sess(d).reduce((a,s)=>a+endOf(s)-s.s,0);
-const recs=()=>{const o=[];for(const d of Object.keys(days).sort())for(const k of Object.keys(days[d]?.slots||{}).sort())if(has(d,k))o.push({d,k});return o};
-
-function merge(t,p){for(const k in p){const v=p[k];if(v&&typeof v==='object'&&!Array.isArray(v)){if(!t[k]||typeof t[k]!=='object'||Array.isArray(t[k]))t[k]={};merge(t[k],v)}else t[k]=v}return t}
-function save(d,patch){
-  days[d]=merge(structuredClone(days[d]||{date:d,slots:{}}),structuredClone(patch));
-  if(mode!=='db'){const o=lread();o.days??={};o.days[d]=days[d];lwrite(o);return Promise.resolve()}
-  const ref=col.doc(d);
-  const once=()=>(known[d]?ref.update(patch):Promise.reject({code:'invalid_argument'})).catch(e=>{if(e?.code==='invalid_argument'&&!known[d])return ref.set({...structuredClone(days[d]),date:d}).then(()=>{known[d]=1});throw e});
-  return q[d]=(q[d]||Promise.resolve()).catch(()=>{}).then(()=>once().catch(e=>{if(e?.code==='unavailable')return new Promise(r=>setTimeout(r,600+Math.random()*800)).then(once);throw e}));
-}
-function saveSettings(){
-  if(mode==='db'&&setRef)return setRef._q=(setRef._q||Promise.resolve()).catch(()=>{}).then(()=>setRef.set({...S}));
-  const o=lread();o.settings={...S};lwrite(o);return Promise.resolve();
-}
-function changed(){fill();if(page==='all')renderAll();if(cur)renderOne()}
-
-/* ---------- 記録ページ ---------- */
-function build(){
-  const box=$('#slots');box.textContent='';rows={};
-  for(const k of keys(view)){
-    const el=document.createElement('div');el.className='slot';
-    el.innerHTML=`<div class="t">${+k}:00</div><div class="tc"></div><textarea id="s${k}" rows="2" maxlength="${MAXT}" placeholder="1〜2行で" aria-label="${+k}時から${+k+1}時の記録"></textarea><div class="st"></div>`;
-    const ta=el.querySelector('textarea'),st=el.querySelector('.st'),tc=el.querySelector('.tc');
-    ta.addEventListener('input',()=>{const d=view;dirty[k]=1;clearTimeout(ta._t);ta._t=setTimeout(()=>commit(d,k,ta,st),900)});
-    ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&ta.value.split('\n').length>=2)e.preventDefault()});
-    ta.addEventListener('blur',()=>{if(dirty[k]){clearTimeout(ta._t);commit(view,k,ta,st)}});
-    tc.addEventListener('change',e=>{if(e.target.type==='file'){const f=e.target.files[0];e.target.value='';if(f)setPhoto(view,k,f,st)}});
-    tc.addEventListener('click',e=>{if(e.target.closest('button.th'))openOne(view,k)});
-    box.append(el);rows[k]={el,ta,st,tc,sig:null};
-  }
-  fill();
-}
-function fill(){
-  const n=now();
-  for(const k in rows){
-    const r=rows[k],h=+k,today=view===n.date;
-    if(!dirty[k]&&document.activeElement!==r.ta&&r.ta.value!==val(view,k))r.ta.value=val(view,k);
-    const id=pic(view,k),can=!!assets&&mode==='db',sig=id+'|'+can;
-    if(sig!==r.sig){r.sig=sig;r.tc.innerHTML=id?`<button class="th" aria-label="${h}時の記録を大きく見る"><img src="/_blob/${id}" alt=""></button>`:can?`<label class="th" title="写真を貼る">${CAM}<input type="file" accept="image/*" aria-label="${h}時の枠に写真を貼る"></label>`:'<span class="th"></span>'}
-    const ok=!!(r.ta.value||id);
-    r.el.classList.toggle('has',ok);
-    r.el.classList.toggle('now',today&&h===n.h);
-    r.el.classList.toggle('due',today&&S.working&&h===n.h-1&&!ok);
-    r.ta.disabled=mode==='wait';
-  }
-  hero();
-}
-function hero(){
-  const n=now(),go=$('#go');
-  $('#dayl').textContent=label(view);
-  go.disabled=mode==='wait';
-  go.classList.toggle('on',!!S.working);
-  go.innerHTML=S.working?`作業終了<small>${esc(dur(Date.now()-S.since))}</small>`:'作業開始';
-  let t=S.working?`<b>${esc(hm(S.since))}</b> から作業中．次の合図は <b>${(n.h+1)%24}:00</b>`:'作業を始めると，毎時ちょうどに合図します';
-  const tot=worked(view);
-  if(tot>=60000)t+=`<br>${view===n.date?'今日':'この日'}の作業 <b>${esc(dur(tot))}</b>`;
-  $('#state').innerHTML=mode==='wait'?'読み込み中…':t;
-}
-function commit(d,k,ta,st){
-  const t=ta.value.trim().split('\n').slice(0,2).join('\n').slice(0,MAXT);dirty[k]=0;
-  if(t===val(d,k))return;
-  save(d,{slots:{[k]:{t,at:Date.now()}}}).then(()=>{if(rows[k]?.st===st)st.textContent=''}).catch(e=>{st.textContent='保存できませんでした．もう一度入力してみてください．';console.error(e)});
-  changed();
-}
-
-/* ---------- 写真 ---------- */
-async function shrink(f){
-  try{
-    const bmp=await createImageBitmap(f);
-    const s=Math.min(1,1600/Math.max(bmp.width,bmp.height));
-    const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
-    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
-    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));
-    if(b)return b;
-  }catch{}
-  if(/^image\/(png|jpeg|webp|gif)$/.test(f.type))return f;
-  throw{code:'unsupported_type'};
-}
-async function setPhoto(d,k,f,st){
-  if(!assets)return;
-  const say=m=>{if(st)st.textContent=m;else if(cur)$('#oTitle small').textContent=m};
-  say('写真を保存中…');
-  try{
-    const b=await shrink(f);
-    const r=await assets.upload(b,{type:b.type||'image/jpeg'});
-    const old=pics(d,k);
-    await save(d,{slots:{[k]:{p:[r.id],at:Date.now()}}});
-    say('');changed();
-    for(const id of old)assets.delete(id).catch(()=>{});
-    usage();
-  }catch(e){console.error(e);say(e?.code==='quota_or_state'?'写真の保存容量がいっぱいです．古い写真を削除すると入ります．':e?.code==='unsupported_type'?'この形式の写真は貼れません．JPEGやPNGでお試しください．':'写真を保存できませんでした．')}
-}
-function usage(){assets?.list?.().then(r=>{const u=r.usage;if(u?.maxBytes)$('#usage').textContent=`写真の保存容量：${(u.bytes/1048576).toFixed(1)} MB ／ ${Math.round(u.maxBytes/1048576)} MB（${u.files} 枚）`}).catch(()=>{})}
-
-/* ---------- タイムライン ---------- */
-let allSig='';
-function renderAll(scrollEnd){
-  const rs=recs(),sig=rs.map(({d,k})=>d+k+val(d,k)+pic(d,k)).join('|');
-  if(sig===allSig&&!scrollEnd)return;allSig=sig;
-  if(!rs.length){$('#all').innerHTML='<p class="empty">まだ記録はありません．</p>';return}
-  let h='',last='';
-  for(const{d,k}of rs){
-    if(d!==last){h+=`<div class="day">${esc(label(d))}</div>`;last=d}
-    const id=pic(d,k),t=val(d,k);
-    h+=`<button class="it" data-d="${d}" data-k="${k}"><span class="h">${+k}:00</span>${id?`<img src="/_blob/${id}" alt="" loading="lazy">`:''}${t?`<p>${esc(t)}</p>`:''}</button>`;
-  }
-  $('#all').innerHTML=h;
-  if(scrollEnd)requestAnimationFrame(()=>scrollTo({top:document.body.scrollHeight}));
-}
-$('#all').onclick=e=>{const b=e.target.closest('.it');if(b)openOne(b.dataset.d,b.dataset.k)};
-
-/* ---------- 1件ずつ ---------- */
-function openOne(d,k){cur={d,k};$('#one').hidden=false;document.body.style.overflow='hidden';renderOne();try{history.replaceState(null,'',`#r-${d}-${k}`)}catch{}$('#oNext').focus({preventScroll:true})}
-function closeOne(){cur=null;$('#one').hidden=true;document.body.style.overflow='';try{history.replaceState(null,'',page==='rec'?location.pathname+location.search:'#'+({all:'timeline',set:'settings'}[page]))}catch{}}
-function renderOne(){
-  if(!cur)return;
-  const rs=recs(),i=rs.findIndex(r=>r.d===cur.d&&r.k===cur.k),{d,k}=cur,id=pic(d,k),t=val(d,k);
-  $('#oTitle').innerHTML=`${esc(label(d))} ${+k}:00<small>${i>=0?`${i+1} / ${rs.length}`:'記録がありません'}</small>`;
-  const pk=id+'|'+(id?'':t);
-  if($('#oPic').dataset.k!==pk){$('#oPic').dataset.k=pk;$('#oPic').innerHTML=id?`<img src="/_blob/${id}" alt="">`:`<div class="noimg">${esc(t||'')}</div>`}
-  $('#oTxt').textContent=id?t:'';$('#oTxt').hidden=!(id&&t);
-  $('#oPrev').disabled=i<=0;$('#oNext').disabled=i<0||i>=rs.length-1;
-  const can=!!assets&&mode==='db';
-  $('#oRep').hidden=!can;$('#oDel').hidden=!(can&&id);
-  $('#oDel').textContent='写真を削除';$('#oDel').dataset.arm='';
-}
-function step(n){if(!cur)return;const rs=recs(),i=rs.findIndex(r=>r.d===cur.d&&r.k===cur.k),j=i+n;if(i<0||j<0||j>=rs.length)return;cur={...rs[j]};renderOne();try{history.replaceState(null,'',`#r-${cur.d}-${cur.k}`)}catch{}}
-$('#oPrev').onclick=()=>step(-1);
-$('#oNext').onclick=()=>step(1);
-$('#oClose').onclick=closeOne;
-$('#oEdit').onclick=()=>{const{d,k}=cur;closeOne();showPage('rec');go(d);if(!rows[k])build();rows[k]?.el.scrollIntoView({block:'center'});rows[k]?.ta.focus()};
-$('#oRep').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f&&cur)setPhoto(cur.d,cur.k,f,null)});
-$('#oDel').onclick=async()=>{
-  const b=$('#oDel');if(!cur)return;
-  if(!b.dataset.arm){b.dataset.arm='1';b.textContent='もう一度押すと削除';return}
-  const{d,k}=cur,old=pics(d,k);
-  try{await save(d,{slots:{[k]:{p:[],at:Date.now()}}});for(const id of old)await assets?.delete(id);changed();usage();if(!has(d,k)){const rs=recs();rs.length?(cur={...rs[Math.min(rs.length-1,rs.findIndex(r=>r.d+r.k>d+k)<0?rs.length-1:rs.findIndex(r=>r.d+r.k>d+k))]},renderOne()):closeOne()}}catch(e){console.error(e);b.textContent='削除できませんでした'}
-};
-let sx=null;
-$('#one').addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
-$('#one').addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>60){e.preventDefault();step(dx<0?1:-1)}});
-document.addEventListener('keydown',e=>{if(!cur)return;if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);else if(e.key==='Escape')closeOne()});
-
-/* ---------- ページ切り替え ---------- */
-function showPage(p,fromHash){
-  page=p;
-  $('#pRec').hidden=p!=='rec';$('#pAll').hidden=p!=='all';$('#pSet').hidden=p!=='set';
-  for(const b of document.querySelectorAll('nav button'))b.toggleAttribute('aria-current',b.dataset.p===p),b.dataset.p===p&&b.setAttribute('aria-current','page');
-  if(p==='all')renderAll(true);else scrollTo({top:0});
-  if(p==='set')usage();
-  if(!fromHash)try{history.replaceState(null,'',p==='rec'?location.pathname+location.search:'#'+({all:'timeline',set:'settings'}[p]))}catch{}
-}
-document.querySelector('nav').onclick=e=>{const b=e.target.closest('button[data-p]');if(b){if(cur)closeOne();showPage(b.dataset.p)}};
-function route(){
-  const h=location.hash.slice(1),m=h.match(/^r-(\d{4}-\d\d-\d\d)-(\d\d)$/);
-  if(m){showPage('all',true);openOne(m[1],m[2])}
-  else{if(cur)closeOne();showPage(h==='timeline'?'all':h==='settings'?'set':'rec',true)}
-}
-addEventListener('hashchange',route);
-
-/* ---------- 作業開始・終了 ---------- */
-$('#go').onclick=async()=>{
-  if(mode==='wait')return;
-  if(S.sound)unlock();
-  const t=Date.now();
-  if(!S.working){
-    S.working=true;S.since=t;const d=at(t).date;
-    notified=d+'_'+at(t).h;hero();
-    await saveSettings().catch(console.error);
-    save(d,{sessions:[...sess(d),{s:t}]}).catch(console.error);
-  }else{
-    const s=S.since,d=at(s).date;
-    const ss=sess(d).map(x=>({...x}));const i=ss.findIndex(x=>x.s===s);
-    if(i>=0)ss[i].e=t;else if(s)ss.push({s,e:t});
-    S.working=false;S.since=0;hero();
-    await saveSettings().catch(console.error);
-    if(s)save(d,{sessions:ss}).catch(console.error);
-    const n=at(t);if(view!==n.date)go(n.date);
-    const k=pad(n.h);if(!rows[k])build();
-    if(!has(n.date,k))tell(k,'おつかれさまでした．最後の1時間を記録しましょう．');
-  }
-  changed();
-};
-
-/* ---------- 設定と合図 ---------- */
-function settingsUI(){
-  const o=(a,b,sel)=>{let h='';for(let i=a;i<=b;i++)h+=`<option value="${i}"${i===sel?' selected':''}>${i}時</option>`;return h};
-  $('#sStart').innerHTML=o(0,23,S.start);$('#sEnd').innerHTML=o(1,24,S.end);$('#sSound').checked=!!S.sound;
-}
-$('#sStart').onchange=$('#sEnd').onchange=()=>{let a=+$('#sStart').value,b=+$('#sEnd').value;if(b<=a)b=Math.min(24,a+1);S.start=a;S.end=b;settingsUI();saveSettings();build()};
-$('#sSound').onchange=()=>{S.sound=$('#sSound').checked;if(S.sound)unlock();saveSettings()};
-function unlock(){try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume?.()}catch{}}
-function chime(){if(!audio)return;try{const t=audio.currentTime;[880,1320].forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.25);g.gain.linearRampToValueAtTime(.25,t+i*.25+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.25+.6);o.connect(g).connect(audio.destination);o.start(t+i*.25);o.stop(t+i*.25+.65)})}catch{}}
-$('#tSound').onclick=()=>{unlock();chime()};
-$('#tNotif').onclick=()=>{
-  const n=$('#notifNote'),no='この画面ではブラウザ通知が使えません．合図は画面の表示と音で出します．';
-  if(!('Notification' in window)){n.textContent=no;return}
-  let p;try{p=Notification.requestPermission()}catch{n.textContent=no;return}
-  Promise.resolve(p).then(r=>{if(r==='granted'){try{new Notification('進捗セットログ',{body:'通知のテストです．'});n.textContent='通知を出しました．ページを開いている間は，作業中の合図も通知で届きます．'}catch{n.textContent=no}}else n.textContent=no}).catch(()=>{n.textContent=no});
-};
-function tell(k,msg){
-  $('#btext').textContent=msg||`${+k}:00〜${+k+1}:00 の記録の時間です．`;
-  $('#banner').classList.add('show');
-  $('#bgo').onclick=()=>{$('#banner').classList.remove('show');if(cur)closeOne();showPage('rec');go(now().date);if(!rows[k])build();const r=rows[k];r?.el.scrollIntoView({block:'center'});r?.ta.focus()};
-  if(S.sound)chime();
-  const body=msg||`${+k}時〜${+k+1}時の記録の時間です．`;
-  try{if(window.Notification?.permission==='granted')new Notification('進捗セットログ',{body})}catch{}
-  desk?.notification?.show({body}).catch(()=>{});
-}
-$('#bx').onclick=()=>$('#banner').classList.remove('show');
-function tick(){
-  const n=now();
-  if(n.date!==lastToday){if(view===lastToday)go(n.date);lastToday=n.date}
-  const tag=n.date+'_'+n.h;
-  if(mode!=='wait'&&S.working&&n.m<10&&notified!==tag){
-    notified=tag;const k=pad((n.h+23)%24),d=n.h===0?shift(n.date,-1):n.date;
-    if(!has(d,k)){if(d===view&&!rows[k])build();tell(k)}
-  }
-  if(S.working&&keys(view).join()!==Object.keys(rows).sort().join()&&!Object.values(dirty).some(Boolean))build();
-  fill();
-}
-
-/* ---------- 日付と保存先 ---------- */
-function go(d){if(d===view)return;for(const k in rows)if(dirty[k]){clearTimeout(rows[k].ta._t);commit(view,k,rows[k].ta,rows[k].st)}view=d;watchDay();build()}
-function watchDay(){
-  if(mode!=='db')return;
-  unDay?.();const d=view;
-  unDay=col.doc(d).onSnapshot(s=>{if(s.exists){known[d]=1;days[d]=structuredClone(s.data())}else if(!s.metadata.fromCache)known[d]=0;changed()},e=>console.error(e));
-}
-$('#prev').onclick=()=>go(shift(view,-1));
-$('#next').onclick=()=>go(shift(view,1));
-$('#dayl').onclick=()=>go(now().date);
-function startLocal(why){
-  if(mode!=='wait')return;
-  mode='local';const o=lread();S={...DEF,...(o.settings||{})};days=o.days||{};
-  for(const d in days)days[d].date=d;
-  $('#where').textContent=why;settingsUI();build();changed();
-}
-function startDb(id){
-  mode='db';
-  setRef=db.collection('data/users/'+id).doc('settings');
-  col=db.doc('data/users/'+id+'/log').collection('days');
-  $('#where').textContent='読み込み中…';
-  const slow=setTimeout(()=>{$('#where').textContent='保存先にまだつながりません．表示が古い場合があります．'},10000);
-  let migrated=false;
-  setRef.onSnapshot(s=>{if(s.exists){const n={...DEF,...s.data()};const ch=n.start!==S.start||n.end!==S.end;S=n;settingsUI();if(ch)build();else fill()}},e=>console.error(e));
-  col.orderBy('date','desc').limit(400).onSnapshot(snap=>{
-    for(const c of snap.docChanges()){const d=c.doc.id;if(c.type==='removed'){if(d!==view)delete days[d]}else{known[d]=1;days[d]=structuredClone(c.doc.data())}}
-    if(!snap.metadata.fromCache){clearTimeout(slow);$('#where').textContent='アカウントに保存しています．スマホとPCで同じ記録が見られます．';if(!migrated){migrated=true;migrate()}}
-    changed();
-  },e=>{clearTimeout(slow);$('#where').textContent='保存先とのつながりが切れました．ページを開き直してください．';console.error(e)});
-  watchDay();settingsUI();build();
-}
-function migrate(){
-  const o=lread();if(!o.days)return;const jobs=[];
-  for(const d in o.days)for(const k in o.days[d].slots||{}){const v=o.days[d].slots[k];if(v?.t&&(!val(d,k)||(sl(d,k).at||0)<(v.at||0)))jobs.push(save(d,{slots:{[k]:{t:v.t,at:v.at||Date.now()}}}))}
-  Promise.allSettled(jobs).then(r=>{if(r.every(x=>x.status==='fulfilled')){delete o.days;lwrite(o)}changed()});
-}
-
-settingsUI();build();route();
-setTimeout(()=>startLocal('この端末だけに保存しています（アカウントの保存先につながらなかったため）．写真は貼れません．'),9000);
-(async()=>{
-  try{
-    const[d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
-    const id=await u?.id?.();
-    if(d&&id&&mode==='wait'){db=d;startDb(id)}else startLocal('この端末だけに保存しています．写真は貼れません．');
-  }catch(e){console.error(e);startLocal('この端末だけに保存しています．写真は貼れません．')}
-})();
-claude.use('assets').then(a=>{assets=a;changed()}).catch(()=>{});
-claude.use('desktop').then(async x=>{
-  desk=x;const b=$('#desk'),n=$('#deskNote');
-  if(x?.notification){
-    try{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#bfe3ee';g.fillRect(0,0,256,256);g.fillStyle='#d6127e';g.beginPath();g.arc(128,128,80,0,7);g.fill();x.app?.dock?.setIcon(c.toDataURL('image/png')).catch(()=>{})}catch{}
-    const st=await x.permissions?.state('notifications').catch(()=>null);
-    n.hidden=false;
-    if(st==='granted')n.textContent='PCアプリの通知は有効です．アプリを開いている間は，作業中の合図がPCの通知で届きます．';
-    else{b.hidden=false;b.textContent='PCの通知を有効にする';n.textContent='有効にすると，アプリを開いている間は作業中の合図がPCの通知で届きます．';b.onclick=()=>x.permissions.request(['notifications']).then(r=>{n.textContent=r.notifications==='granted'?'PCの通知を有効にしました．':'PCの通知は有効になりませんでした．';if(r.notifications==='granted')b.hidden=true}).catch(()=>{})}
-    return;
-  }
-  const s=await x?.install?.state().catch(()=>null);
-  if(s==='available'||(s==='installed'&&x.install.open)){
-    b.hidden=false;n.hidden=false;b.textContent=s==='installed'?'PCアプリを開く':'PCアプリとして入れる';
-    n.textContent='PCアプリにすると，アプリを開いている間は作業中の合図がPCの通知で届きます．';
-    b.onclick=()=>x.install[s==='installed'?'open':'request']().catch(()=>{});
-  }
-}).catch(()=>{});
-setInterval(tick,20000);tick();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
-}
-</script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>進捗セットログ</title>
+    <meta
+      name="claude:search"
+      content="作業開始と作業終了のボタンで作業時間を記録し，作業中は毎時ちょうどに直前1時間の進捗を写真1枚と1〜2行の文で残すシンプルなログアプリ．全記録を時系列に並べたタイムラインと，画面の左右をタップして1件ずつめくる表示がある．タイムログ，作業記録，セットログ風の時間管理ツール．"
+    />
+    <script type="application/json" id="claude-artifacts-manifest">
+      { "permissions": ["notifications"] }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;800&family=Noto+Sans+JP:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div class="wrap" id="pRec">
+      <div class="top">
+        <button id="prev" aria-label="前の日">◀</button>
+        <button class="d" id="dayl" aria-label="今日に戻る">　</button>
+        <button id="next" aria-label="次の日">▶</button>
+      </div>
+      <div class="hero">
+        <button id="go" disabled>作業開始</button>
+        <div id="state">読み込み中…</div>
+      </div>
+      <div id="banner" role="status">
+        <span id="btext"></span><button id="bgo">書く</button
+        ><button id="bx" aria-label="閉じる">×</button>
+      </div>
+      <div id="slots"></div>
+    </div>
+    <div class="wrap" id="pAll" hidden>
+      <h1>タイムライン</h1>
+      <div id="all"></div>
+    </div>
+    <div class="wrap" id="pSet" hidden>
+      <h1>設定</h1>
+      <div class="row">
+        <label
+          >記録欄を出す時間
+          <select id="sStart"></select></label
+        ><label
+          >〜
+          <select id="sEnd"></select
+        ></label>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="sSound" /> 合図の音を鳴らす</label
+        ><button class="btn" id="tSound">音を試す</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="tNotif">ブラウザ通知を試す</button
+        ><button class="btn" id="desk" hidden>PCアプリとして入れる</button>
+      </div>
+      <p class="note" id="notifNote">
+        作業中は毎時ちょうどに，直前1時間の欄が光って合図します．合図はこのページを開いている間だけ出ます．
+      </p>
+      <p class="note" id="deskNote" hidden></p>
+      <p class="note" id="where">保存先を確認しています…</p>
+      <p class="note" id="usage"></p>
+    </div>
+    <nav>
+      <button data-p="rec" aria-current="page">記録</button>
+      <button data-p="all">タイムライン</button>
+      <button data-p="set">設定</button>
+    </nav>
+    <div id="one" hidden role="dialog" aria-label="記録を1件ずつ見る">
+      <div class="bar">
+        <button id="oClose" aria-label="閉じる">✕</button>
+        <div class="ti" id="oTitle"></div>
+        <label id="oRep" title="写真を差し替える"
+          >差し替え<input type="file" accept="image/*" aria-label="写真を差し替える"
+        /></label>
+        <button id="oDel">削除</button>
+        <button id="oEdit">編集</button>
+      </div>
+      <div class="pic" id="oPic"></div>
+      <div class="txt" id="oTxt"></div>
+      <button class="zone zl" id="oPrev" aria-label="前の記録"></button>
+      <button class="zone zr" id="oNext" aria-label="次の記録"></button>
+    </div>
+    <!-- スクリプトは上から順に読み込む．app.js を最後に置く． -->
+    <script src="js/util.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/record.js"></script>
+    <script src="js/photo.js"></script>
+    <script src="js/timeline.js"></script>
+    <script src="js/viewer.js"></script>
+    <script src="js/pages.js"></script>
+    <script src="js/work.js"></script>
+    <script src="js/settings.js"></script>
+    <script src="js/notify.js"></script>
+    <script src="js/app.js"></script>
+  </body>
 </html>

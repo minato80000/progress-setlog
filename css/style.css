@@ -1,0 +1,458 @@
+/* 進捗セットログの見た目．色は :root の変数でまとめて変えられる． */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fbfbf2, #0d1c24);
+  --ink: light-dark(#13242e, #e4eeec);
+  --soft: light-dark(#bfe3ee, #173a48);
+  --brown: light-dark(#a8551b, #e39256);
+  --mag: light-dark(#d6127e, #ff5cb4);
+  --line: light-dark(#e2e2d2, #22404c);
+  --card: light-dark(#ffffff, #122a34);
+  --muted: light-dark(#5a6a70, #9fb6ba);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px/1.5 Overpass,
+    "Noto Sans JP",
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
+  padding-bottom: 76px;
+}
+.wrap {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-weight: 700;
+}
+:focus-visible {
+  outline: 3px solid var(--mag);
+  outline-offset: 2px;
+}
+[hidden] {
+  display: none !important;
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 0 4px;
+}
+.top .d {
+  flex: 1;
+  text-align: center;
+  font:
+    800 20px/1.2 Overpass,
+    "Noto Sans JP",
+    sans-serif;
+}
+.top button {
+  width: 44px;
+  font-size: 18px;
+  color: var(--muted);
+}
+h1 {
+  font:
+    800 24px/1.2 Overpass,
+    "Noto Sans JP",
+    sans-serif;
+  margin: 18px 0 6px;
+}
+.hero {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 18px 16px 22px;
+  background: var(--soft);
+  border-radius: 0 0 28px 28px;
+  margin: 0 -16px 8px;
+}
+#go {
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: var(--mag);
+  color: #fff;
+  font:
+    800 24px/1.2 Overpass,
+    "Noto Sans JP",
+    sans-serif;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--mag) 35%, transparent);
+}
+#go.on {
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: none;
+}
+#go small {
+  display: block;
+  font:
+    700 15px/1.4 Overpass,
+    "Noto Sans JP",
+    sans-serif;
+  opacity: 0.85;
+  margin-top: 4px;
+}
+#state {
+  font-size: 15px;
+  text-align: center;
+  min-height: 1.5em;
+}
+#state b {
+  color: var(--brown);
+}
+#banner {
+  display: none;
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--mag);
+  color: #fff;
+  font-weight: 700;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#banner.show {
+  display: flex;
+}
+#banner span {
+  flex: 1;
+}
+#banner button {
+  background: #fff;
+  color: #a00e5f;
+  padding: 0 14px;
+}
+.slot {
+  display: grid;
+  grid-template-columns: 3.2em 64px minmax(0, 1fr);
+  gap: 4px 10px;
+  align-items: start;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.slot .t {
+  font:
+    800 17px/64px Overpass,
+    sans-serif;
+  color: var(--muted);
+}
+.slot.now .t,
+.slot.due .t {
+  color: var(--mag);
+}
+.slot.has .t {
+  color: var(--brown);
+}
+.th {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--line);
+  color: var(--muted);
+  position: relative;
+  padding: 0;
+  cursor: pointer;
+}
+.th img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.th svg {
+  width: 24px;
+  height: 24px;
+}
+.th input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 0;
+}
+.th:focus-within {
+  outline: 3px solid var(--mag);
+}
+span.th {
+  cursor: default;
+  background: transparent;
+  border: 1.5px dashed var(--line);
+}
+.slot textarea {
+  display: block;
+  width: 100%;
+  height: 64px;
+  resize: none;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  padding: 8px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.slot textarea:focus {
+  background: var(--card);
+}
+.slot.due textarea {
+  background: color-mix(in srgb, var(--mag) 10%, transparent);
+}
+.st {
+  grid-column: 2/4;
+  font-size: 13px;
+  color: var(--muted);
+}
+.st:empty {
+  display: none;
+}
+.day {
+  margin: 22px 0 6px;
+  font:
+    800 18px/1.3 Overpass,
+    "Noto Sans JP",
+    sans-serif;
+  color: var(--muted);
+  text-align: center;
+}
+.it {
+  display: block;
+  width: 100%;
+  text-align: start;
+  padding: 10px 0 14px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+}
+.it .h {
+  display: block;
+  text-align: center;
+  font:
+    800 22px/1.2 Overpass,
+    sans-serif;
+  margin-bottom: 8px;
+}
+.it img {
+  display: block;
+  width: 100%;
+  max-height: 460px;
+  object-fit: cover;
+  border-radius: 14px;
+  background: var(--line);
+}
+.it p {
+  margin: 8px 2px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.empty {
+  color: var(--muted);
+  text-align: center;
+  padding: 40px 0;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 12px 0;
+}
+select {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  padding: 0 10px;
+  font-size: 16px;
+}
+input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--mag);
+}
+label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.btn {
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  padding: 0 14px;
+}
+.note {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 6px 0;
+}
+nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  z-index: 5;
+}
+nav button {
+  flex: 0 1 150px;
+  color: var(--muted);
+}
+nav button[aria-current="page"] {
+  color: var(--ink);
+  background: var(--card);
+}
+#one {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: #0b161c;
+  color: #fff;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#one .bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  position: relative;
+  z-index: 2;
+}
+#one .bar .ti {
+  flex: 1;
+  font-weight: 800;
+  line-height: 1.3;
+}
+#one .bar .ti small {
+  display: block;
+  font-weight: 400;
+  opacity: 0.75;
+  font-size: 13px;
+}
+#one .bar button,
+#one .bar label {
+  color: #fff;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  font-weight: 700;
+  cursor: pointer;
+}
+#one .bar label input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  font-size: 0;
+  cursor: pointer;
+}
+#one .pic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+#one .pic img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+#one .pic .noimg {
+  max-width: 520px;
+  padding: 24px;
+  font:
+    800 26px/1.5 Overpass,
+    "Noto Sans JP",
+    sans-serif;
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#one .txt {
+  padding: 12px 18px calc(18px + env(safe-area-inset-bottom));
+  font-size: 18px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 760px;
+  width: 100%;
+  margin: 0 auto;
+}
+#one .zone {
+  position: absolute;
+  top: 60px;
+  bottom: 0;
+  width: 50%;
+  z-index: 1;
+  border-radius: 0;
+  min-height: 0;
+}
+#one .zl {
+  left: 0;
+}
+#one .zr {
+  right: 0;
+}
+#one .zone:focus-visible {
+  outline: 3px solid #ff5cb4;
+  outline-offset: -6px;
+}
+#one .hint {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 13px;
+  opacity: 0.6;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #go {
+    transition:
+      background 0.2s,
+      transform 0.1s;
+  }
+  #go:active {
+    transform: scale(0.97);
+  }
+}
