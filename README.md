@@ -19,6 +19,34 @@
 
 スクリプトは普通の `<script>` で上から順に読み込み，関数や変数はファイルをまたいで共有している．新しいファイルを足すときは `index.html` の `app.js` より前に1行加える．
 
+## テスト
+
+```
+npm install
+npm test
+```
+
+- `tests/unit.test.js`：日付の計算や記録の並べ方など，`js/util.js` と `js/store.js` の関数のテスト．
+- `tests/page.test.js`：`index.html` を仮のブラウザ（jsdom）で開き，記録・写真・タイムライン・1件ずつの表示・作業開始と終了を一通り動かすテスト．
+- GitHub Actions（`.github/workflows/test.yml`）で，push とプルリクのたびに同じテストが自動で走る．
+
+## 変更の進め方（ブランチ → プルリク → マージ）
+
+main には直接 push せず，作業ごとにブランチを作ってプルリクで出す．テストが通ったらマスターがマージする．
+
+```
+git switch main
+git pull
+git switch -c 作業の名前
+# 編集して
+npm test
+git add -A
+git commit -m "変更の内容"
+git push -u origin 作業の名前
+```
+
+push したあと GitHub のリポジトリを開くと「Compare & pull request」が出るので，そこからプルリクを作る．テスト結果はプルリクの下の方に出る．マージしたら手元で `git switch main` と `git pull` をしてから次の作業を始める．
+
 ## 注意
 
 - 保存先・写真・通知は claude.ai のアーティファクトの機能（`claude.use("db")` など）を使うため，ローカルで開くと「この端末だけに保存」の動きになり，写真は貼れない．

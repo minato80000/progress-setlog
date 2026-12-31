@@ -1,0 +1,11 @@
+{
+  "name": "progress-setlog",
+  "private": true,
+  "description": "1時間ごとの進捗を写真1枚と1〜2行の文で記録するWebアプリ",
+  "scripts": {
+    "test": "node --test --test-force-exit"
+  },
+  "devDependencies": {
+    "jsdom": "24.1.3"
+  }
+}
